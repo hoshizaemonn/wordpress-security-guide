@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordPress セキュリティ対策 進捗状況</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 40px;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 20px;
+            border: 1px solid #475569;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
+        }
+        .header h1 {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 8px;
+            position: relative;
+        }
+        .header h1 span { color: #3b82f6; }
+        .header .date {
+            color: #94a3b8;
+            font-size: 0.95em;
+            position: relative;
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: #94a3b8;
+        }
+        .legend-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .legend-dot.done { background: #22c55e; }
+        .legend-dot.skip { background: #f59e0b; }
+        .legend-dot.na { background: #64748b; }
+
+        /* Section Title */
+        .section-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-left: 16px;
+            border-left: 4px solid #3b82f6;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title .badge {
+            font-size: 0.65em;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .badge-full { background: #3b82f6; color: #fff; }
+        .badge-min { background: #f59e0b; color: #1e293b; }
+
+        /* Site Grid */
+        .site-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+            margin-bottom: 50px;
+        }
+
+        /* Site Card */
+        .site-card {
+            background: #1e293b;
+            border-radius: 16px;
+            border: 1px solid #334155;
+            padding: 24px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+        .site-card .site-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .site-card .site-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+        .site-card .site-url {
+            font-size: 0.8em;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .site-card .site-type {
+            font-size: 0.7em;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .type-full { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .type-min { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+        /* Checklist */
+        .checklist { list-style: none; }
+        .checklist li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            font-size: 0.88em;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        .checklist li:last-child { border-bottom: none; }
+        .icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .icon-done { background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1.5px solid #22c55e; }
+        .icon-skip { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1.5px solid #f59e0b; }
+        .icon-na { background: rgba(100, 116, 139, 0.15); color: #64748b; border: 1.5px solid #64748b; }
+
+        /* Remaining Tasks Section */
+        .remaining-section {
+            margin-top: 50px;
+            background: linear-gradient(135deg, #1e293b 0%, #2d1f3d 100%);
+            border-radius: 20px;
+            border: 1px solid #475569;
+            padding: 40px;
+        }
+        .remaining-section .section-title {
+            border-left-color: #f59e0b;
+            margin-bottom: 30px;
+        }
+
+        .task-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .task-card {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 14px;
+            padding: 24px;
+            border: 1px solid #475569;
+            position: relative;
+        }
+        .task-card h3 {
+            font-size: 1.05em;
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .task-card h3 .emoji { font-size: 1.2em; }
+        .task-card .task-reason {
+            color: #94a3b8;
+            font-size: 0.85em;
+            margin-bottom: 14px;
+        }
+        .task-card .task-detail {
+            font-size: 0.85em;
+            color: #cbd5e1;
+            background: rgba(51, 65, 85, 0.4);
+            padding: 12px 16px;
+            border-radius: 10px;
+            line-height: 1.7;
+        }
+        .task-card .task-scope {
+            margin-top: 12px;
+            font-size: 0.8em;
+            color: #94a3b8;
+        }
+        .task-card .task-scope strong { color: #fbbf24; }
+
+        /* Flowchart */
+        .flow-section {
+            margin-top: 50px;
+            background: #1e293b;
+            border-radius: 20px;
+            border: 1px solid #334155;
+            padding: 40px;
+        }
+        .flow-section .section-title {
+            border-left-color: #22c55e;
+            margin-bottom: 30px;
+        }
+        .flow-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0;
+            align-items: center;
+        }
+        .flow-step {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 12px;
+            padding: 16px 20px;
+            text-align: center;
+            min-width: 140px;
+            position: relative;
+        }
+        .flow-step.done { border-color: #22c55e; background: rgba(34, 197, 94, 0.08); }
+        .flow-step.skip-step { border-color: #f59e0b; background: rgba(245, 158, 11, 0.08); }
+        .flow-step .step-num {
+            font-size: 0.7em;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+        .flow-step .step-name {
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .flow-step.done .step-name { color: #22c55e; }
+        .flow-step.skip-step .step-name { color: #f59e0b; }
+        .flow-arrow {
+            font-size: 1.4em;
+            color: #475569;
+            padding: 0 6px;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 40px 0;
+            flex-wrap: wrap;
+        }
+        .stat-item { text-align: center; }
+        .stat-num {
+            font-size: 2.2em;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .stat-num.blue { color: #3b82f6; }
+        .stat-num.green { color: #22c55e; }
+        .stat-num.amber { color: #f59e0b; }
+        .stat-label {
+            font-size: 0.8em;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: #475569;
+            font-size: 0.8em;
+        }
+
+        @media (max-width: 768px) {
+            .site-grid { grid-template-columns: 1fr; }
+            .task-grid { grid-template-columns: 1fr; }
+            .flow-steps { flex-direction: column; align-items: center; }
+            .flow-arrow { transform: rotate(90deg); }
+            .stats-bar { gap: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1><span>WordPress</span> セキュリティ強化 進捗メモ</h1>
+            <p class="date">実施日: 2026年3月3日 ／ 対象: 全10サイト</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-num blue">10</div>
+                <div class="stat-label">対象サイト</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num green">10</div>
+                <div class="stat-label">完了</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num amber">4</div>
+                <div class="stat-label">未実施項目</div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item"><span class="legend-dot done"></span>実施済み</div>
+            <div class="legend-item"><span class="legend-dot skip"></span>スキップ（未実施）</div>
+            <div class="legend-item"><span class="legend-dot na"></span>対象外</div>
+        </div>
+
+        <!-- Flowchart: What was done -->
+        <div class="flow-section">
+            <div class="section-title">実施フロー（各サイト共通）</div>
+            <div class="flow-steps">
+                <div class="flow-step done">
+                    <div class="step-num">Step 1</div>
+                    <div class="step-name">WP本体更新</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step done">
+                    <div class="step-num">Step 2</div>
+                    <div class="step-name">プラグイン更新</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step done">
+                    <div class="step-num">Step 3</div>
+                    <div class="step-name">テーマ更新</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step done">
+                    <div class="step-num">Step 4</div>
+                    <div class="step-name">Wordfence導入</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step done">
+                    <div class="step-num">Step 5</div>
+                    <div class="step-name">ブルートフォース<br>保護設定</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step done">
+                    <div class="step-num">Step 6</div>
+                    <div class="step-name">不要テーマ削除</div>
+                </div>
+            </div>
+            <br>
+            <div class="flow-steps" style="margin-top: 20px;">
+                <div class="flow-step skip-step">
+                    <div class="step-num">未実施</div>
+                    <div class="step-name">二段階認証</div>
+                </div>
+                <div class="flow-arrow" style="color: #f59e0b;">✕</div>
+                <div class="flow-step skip-step">
+                    <div class="step-num">未実施</div>
+                    <div class="step-name">Akismet設定</div>
+                </div>
+                <div class="flow-arrow" style="color: #f59e0b;">✕</div>
+                <div class="flow-step skip-step">
+                    <div class="step-num">未実施</div>
+                    <div class="step-name">サーバー設定<br>(FTP必要)</div>
+                </div>
+                <div class="flow-arrow" style="color: #f59e0b;">✕</div>
+                <div class="flow-step skip-step">
+                    <div class="step-num">非課金のみ未実施</div>
+                    <div class="step-name">WAF最適化</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Full Security Sites -->
+        <div style="margin-top: 50px;">
+            <div class="section-title">
+                フルセキュリティ対応サイト（課金サイト）
+                <span class="badge badge-full">7サイト</span>
+            </div>
+            <div class="site-grid">
+                <!-- 1. h-yea.com -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">株式会社Y･E･A</div>
+                            <div class="site-url">h-yea.com</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化（ファイアウォール学習モード）</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 2. cectokyo.com -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">株式会社 コモンウェルスエンジニアーズ</div>
+                            <div class="site-url">cectokyo.com</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 3. f-build.co.jp -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">福岡ビルド株式会社</div>
+                            <div class="site-url">f-build.co.jp</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 4. fb-home.jp -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">FB HOME</div>
+                            <div class="site-url">fb-home.jp</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 5. takagikomuten.jp -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">有限会社 髙木工務店</div>
+                            <div class="site-url">takagikomuten.jp</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 6. apart-x.jp -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">アパート建築の方程式</div>
+                            <div class="site-url">apart-x.jp</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 7. saimer.jp -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">s'aimer</div>
+                            <div class="site-url">saimer.jp</div>
+                        </div>
+                        <span class="site-type type-full">フル</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-done">✓</span>WAF最適化</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Minimum Security Sites -->
+        <div style="margin-top: 50px;">
+            <div class="section-title">
+                ミニマムセキュリティ対応サイト（非課金サイト）
+                <span class="badge badge-min">3サイト</span>
+            </div>
+            <div class="site-grid">
+                <!-- 8. lyrics-film.jp -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">lyrics株式会社</div>
+                            <div class="site-url">lyrics-film.jp</div>
+                        </div>
+                        <span class="site-type type-min">ミニマム</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-na">—</span>WAF最適化 → 非課金のため対象外</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 9. sabagecampmunakata.com -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">福岡サバゲーキャンプ宗像基地</div>
+                            <div class="site-url">sabagecampmunakata.com</div>
+                        </div>
+                        <span class="site-type type-min">ミニマム</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-na">—</span>WAF最適化 → 非課金のため対象外</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+
+                <!-- 10. nikuryori.com -->
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-name">肉料理雷</div>
+                            <div class="site-url">nikuryori.com</div>
+                        </div>
+                        <span class="site-type type-min">ミニマム</span>
+                    </div>
+                    <ul class="checklist">
+                        <li><span class="icon icon-done">✓</span>WP/プラグイン/テーマ更新</li>
+                        <li><span class="icon icon-done">✓</span>Wordfence 導入・ライセンス登録</li>
+                        <li><span class="icon icon-done">✓</span>ブルートフォース保護（5回/5回/admin遮断）</li>
+                        <li><span class="icon icon-na">—</span>WAF最適化 → 非課金のため対象外</li>
+                        <li><span class="icon icon-done">✓</span>不要テーマ削除</li>
+                        <li><span class="icon icon-skip">!</span>2FA・Akismet・サーバー設定 → 未実施</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Remaining Tasks Detail -->
+        <div class="remaining-section">
+            <div class="section-title">未実施項目の詳細と今後の対応</div>
+            <div class="task-grid">
+                <!-- 2FA -->
+                <div class="task-card">
+                    <h3><span class="emoji">🔐</span> 二段階認証（2FA）</h3>
+                    <div class="task-reason">スキップ理由: 各ユーザーの端末が必要なため遠隔作業では設定不可</div>
+                    <div class="task-detail">
+                        <strong>設定方法:</strong><br>
+                        WordPress管理画面 → Wordfence → Login Security → Two-Factor Authentication<br><br>
+                        <strong>手順:</strong><br>
+                        1. Google Authenticator等の認証アプリをスマホにインストール<br>
+                        2. Wordfenceの2FA設定画面でQRコードを表示<br>
+                        3. アプリでQRコードを読み取り<br>
+                        4. 表示された6桁コードを入力して有効化<br>
+                        5. リカバリーコードを安全な場所に保存
+                    </div>
+                    <div class="task-scope"><strong>対象:</strong> 全10サイト</div>
+                </div>
+
+                <!-- Akismet -->
+                <div class="task-card">
+                    <h3><span class="emoji">🛡️</span> Akismet（コメントスパム対策）</h3>
+                    <div class="task-reason">スキップ理由: APIキーの取得・入力が必要</div>
+                    <div class="task-detail">
+                        <strong>設定方法:</strong><br>
+                        WordPress管理画面 → プラグイン → Akismet Anti-Spam → 設定<br><br>
+                        <strong>手順:</strong><br>
+                        1. akismet.com でアカウント作成（Personal = 無料プランあり）<br>
+                        2. APIキーを取得<br>
+                        3. WordPressのAkismet設定画面でAPIキーを入力<br>
+                        4. 「変更を保存」
+                    </div>
+                    <div class="task-scope"><strong>対象:</strong> コメント機能を使用しているサイト</div>
+                </div>
+
+                <!-- Server Settings -->
+                <div class="task-card">
+                    <h3><span class="emoji">⚙️</span> サーバー設定（wp-config.php / .htaccess）</h3>
+                    <div class="task-reason">スキップ理由: FTPアクセスが必要なため管理画面からは設定不可</div>
+                    <div class="task-detail">
+                        <strong>設定内容:</strong><br>
+                        ● wp-config.php:<br>
+                        &nbsp;&nbsp;- ファイルエディター無効化<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<code>define('DISALLOW_FILE_EDIT', true);</code><br>
+                        &nbsp;&nbsp;- SALTキー更新<br>
+                        &nbsp;&nbsp;- デバッグモード無効化確認<br><br>
+                        ● .htaccess:<br>
+                        &nbsp;&nbsp;- wp-config.php へのアクセス制限<br>
+                        &nbsp;&nbsp;- XML-RPC 無効化<br>
+                        &nbsp;&nbsp;- ディレクトリブラウジング無効化
+                    </div>
+                    <div class="task-scope"><strong>対象:</strong> 全10サイト（FTPアクセス取得後）</div>
+                </div>
+
+                <!-- WAF for non-paying -->
+                <div class="task-card">
+                    <h3><span class="emoji">🔥</span> WAF最適化（ファイアウォール）</h3>
+                    <div class="task-reason">スキップ理由: 非課金サイトのためミニマム対応</div>
+                    <div class="task-detail">
+                        <strong>設定方法:</strong><br>
+                        WordPress管理画面 → Wordfence → Firewall → Manage Firewall<br><br>
+                        <strong>手順:</strong><br>
+                        1. 「Optimize the Wordfence Firewall」をクリック<br>
+                        2. サーバー構成を選択（通常は自動検出）<br>
+                        3. .htaccess のバックアップをダウンロード<br>
+                        4. 「Continue」で最適化を適用<br>
+                        5. 学習モードが自動開始（約1週間）
+                    </div>
+                    <div class="task-scope"><strong>対象:</strong> 非課金3サイト（lyrics-film.jp, sabagecampmunakata.com, nikuryori.com）</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wordfence Settings Summary -->
+        <div class="flow-section" style="margin-top: 50px;">
+            <div class="section-title" style="border-left-color: #8b5cf6;">Wordfence ブルートフォース保護 共通設定値</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 10px;">
+                <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
+                    <div style="font-size: 0.75em; color: #a78bfa; margin-bottom: 6px;">ログイン失敗でロックアウト</div>
+                    <div style="font-size: 1.8em; font-weight: 700; color: #c4b5fd;">5<span style="font-size: 0.4em; color: #94a3b8;"> 回</span></div>
+                    <div style="font-size: 0.7em; color: #64748b;">（デフォルト: 20回）</div>
+                </div>
+                <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
+                    <div style="font-size: 0.75em; color: #a78bfa; margin-bottom: 6px;">パスワード忘れでロックアウト</div>
+                    <div style="font-size: 1.8em; font-weight: 700; color: #c4b5fd;">5<span style="font-size: 0.4em; color: #94a3b8;"> 回</span></div>
+                    <div style="font-size: 0.7em; color: #64748b;">（デフォルト: 20回）</div>
+                </div>
+                <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
+                    <div style="font-size: 0.75em; color: #a78bfa; margin-bottom: 6px;">無効ユーザー名</div>
+                    <div style="font-size: 1.8em; font-weight: 700; color: #c4b5fd;">即時<span style="font-size: 0.4em; color: #94a3b8;"> ロック</span></div>
+                    <div style="font-size: 0.7em; color: #64748b;">（デフォルト: 無効）</div>
+                </div>
+                <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
+                    <div style="font-size: 0.75em; color: #a78bfa; margin-bottom: 6px;">ブロックユーザー名</div>
+                    <div style="font-size: 1.8em; font-weight: 700; color: #c4b5fd;">admin</div>
+                    <div style="font-size: 0.7em; color: #64748b;">（攻撃頻出ユーザー名）</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            WordPress セキュリティ強化メモ ／ 2026年3月3日作成
+        </div>
+    </div>
+</body>
+</html>
